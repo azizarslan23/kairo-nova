@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "name": "kairo-nova",
+  "public": true,
+  "rewrites": [
+    { "source": "/manifest.json", "destination": "/web/manifest.json" },
+    { "source": "/sw.js", "destination": "/web/sw.js" },
+    { "source": "/icon.svg", "destination": "/web/icon.svg" },
+    { "source": "/(.*)", "destination": "/web/index.html" }
+  ]
+}

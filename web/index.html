@@ -1,0 +1,1255 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050911" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KAIRO" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>K.A.I.R.O. / NOVA — Kontrol Merkezi</title>
+  <style>
+    :root {
+      --bg: #050911;
+      --surface: rgba(12, 18, 30, 0.82);
+      --surface-strong: rgba(16, 24, 40, 0.94);
+      --border: rgba(148, 163, 184, 0.14);
+      --glow: rgba(56, 189, 248, 0.36);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.16);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: var(--text); overflow: hidden;
+      background: radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.12), transparent 34%),
+                  radial-gradient(circle at 88% 85%, rgba(99, 102, 241, 0.10), transparent 38%), var(--bg); }
+    .shell { display: grid; grid-template-columns: 270px 1fr; height: 100vh; }
+    .sidebar { background: var(--surface); border-right: 1px solid var(--border); backdrop-filter: blur(20px); padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .orb { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7 60%, #0f172a); box-shadow: 0 0 22px rgba(56,189,248,.45); flex-shrink: 0; }
+    .orb.thinking { animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); box-shadow: 0 0 34px rgba(56,189,248,.85); } }
+    .brand-title { font-size: 17px; font-weight: 700; letter-spacing: .12em; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .nav { display: flex; flex-direction: column; gap: 6px; }
+    .nav-btn { width: 100%; border: 1px solid transparent; background: transparent; color: var(--muted); padding: 10px 12px; border-radius: 12px; font-size: 13.5px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .nav-btn.active { background: var(--accent-dim); border-color: var(--glow); color: #e0f2fe; }
+    .card { background: rgba(15,23,42,.74); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .label { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .row { display: flex; justify-content: space-between; font-size: 12.5px; align-items: center; gap: 8px; }
+    .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(148,163,184,.12); }
+    .pill.ok { background: rgba(52,211,153,.14); color: var(--green); }
+    .pill.warn { background: rgba(251,191,36,.14); color: var(--amber); }
+    .pill.err { background: var(--red-bg); color: var(--red); }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btn { border: 1px solid var(--border); background: rgba(30,41,59,.7); color: var(--text); border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn.active { background: var(--accent-dim); border-color: var(--accent); color: #e0f2fe; }
+    .btn-stop { margin-top: auto; background: var(--red-bg); border: 1px solid rgba(248,113,113,.45); color: #fecaca; padding: 12px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+    .main { display: flex; flex-direction: column; height: 100vh; min-width: 0; }
+    .topbar { height: 60px; padding: 0 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: rgba(8,13,24,.65); }
+    .content { flex: 1; overflow-y: auto; padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { max-width: 78%; padding: 12px 15px; border-radius: 16px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #0284c7, #0369a1); border-bottom-right-radius: 4px; }
+    .msg.ai { align-self: flex-start; background: var(--surface-strong); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg.step { align-self: flex-start; background: rgba(56,189,248,.08); border: 1px dashed rgba(56,189,248,.35); color: #bae6fd; font-size: 12.5px; }
+    .msg.error { align-self: flex-start; background: var(--red-bg); border: 1px solid rgba(248,113,113,.35); color: #fecaca; }
+    .quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 24px; }
+    .chip { background: rgba(15,23,42,.8); border: 1px solid var(--border); color: #cbd5e1; font-size: 12px; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+    .chip.active { border-color: var(--accent); background: var(--accent-dim); color: #e0f2fe; }
+    .composer { padding: 12px 24px 20px; display: flex; gap: 10px; border-top: 1px solid var(--border); background: rgba(5,9,17,.75); }
+    .composer input, .field { background: var(--surface-strong); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); font-size: 13.5px; outline: none; }
+    .composer input { flex: 1; }
+    .composer button { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #03101d; border: none; border-radius: 14px; padding: 0 22px; font-weight: 700; cursor: pointer; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .ocr-box { white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.5; color: #e2e8f0; max-height: 420px; overflow-y: auto; }
+    .hidden { display: none !important; }
+    .mobile-nav { display: none; }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; height: 100dvh; }
+      .main { height: 100dvh; }
+      .sidebar { display: none; }
+      .topbar { height: 52px; padding: 0 12px; }
+      .content { padding: 12px; }
+      .msg { max-width: 92%; font-size: 13.5px; }
+      .quick { padding: 6px 12px; overflow-x: auto; flex-wrap: nowrap; }
+      .composer { padding: 8px 12px 10px; }
+      .composer button { padding: 0 14px; }
+      .mobile-nav {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 8px 10px;
+        border-top: 1px solid var(--border);
+        background: rgba(8, 13, 24, 0.96);
+        flex-shrink: 0;
+        -webkit-overflow-scrolling: touch;
+      }
+      .mobile-nav button {
+        flex: 0 0 auto;
+        border: 1px solid var(--border);
+        background: rgba(30, 41, 59, 0.7);
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .mobile-nav button.active {
+        background: var(--accent-dim);
+        border-color: var(--accent);
+        color: #e0f2fe;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div id="orb" class="orb"></div>
+        <div>
+          <div class="brand-title">K.A.I.R.O.</div>
+          <div class="brand-sub">NOVA 8-Ajan Kontrol Merkezi</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="chat"><span>Sohbet &amp; Ajanlar</span><span id="statePill" class="pill ok">Hazır</span></button>
+        <button class="nav-btn" data-tab="learn"><span>Öğret &amp; Yetenekler</span><span id="learnCount" class="pill ok">0</span></button>
+        <button class="nav-btn" data-tab="skydive"><span>Skydive Modu</span><span id="skyPill" class="pill ok">Canlı</span></button>
+        <button class="nav-btn" data-tab="ecosystem"><span>Ekosistem &amp; Sağlık</span><span id="ecoPill" class="pill ok">8/8</span></button>
+        <button class="nav-btn" data-tab="vision"><span>Canlı Kamera &amp; Görü</span><span id="visionPill" class="pill ok">CV</span></button>
+        <button class="nav-btn" data-tab="history"><span>Bilgi &amp; Hafıza</span><span id="kbCount" class="pill">0</span></button>
+        <button class="nav-btn" data-tab="ocr"><span>Canlı OCR &amp; Ekran</span><span class="pill ok">Win11</span></button>
+        <button class="nav-btn" data-tab="arch"><span>4 Katmanlı Mimari</span><span class="pill ok">4 Dil</span></button>
+        <button class="nav-btn" data-tab="settings"><span>Ayarlar &amp; Güvenlik</span></button>
+      </nav>
+      <div class="card">
+        <div class="label">Sistem &amp; Hafıza</div>
+        <div class="row"><span>CPU</span><strong id="cpuVal">--</strong></div>
+        <div class="row"><span>RAM</span><strong id="ramVal">--</strong></div>
+        <div class="row"><span>Araç / Proje / Not</span><strong id="toolsVal">--</strong></div>
+        <div class="row"><span>Ses (Açılış)</span><span class="pill">Kapalı</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Hız Modu</div>
+        <div class="btn-grid">
+          <button id="btnDefault" class="btn active">Default</button>
+          <button id="btnFastest" class="btn">Fastest</button>
+        </div>
+        <button id="btnClearOverlay" class="btn">Çizimleri Temizle</button>
+      </div>
+      <button id="btnStop" class="btn-stop">DURDUR (2×Esc)</button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <strong id="topTitle">Canlı Operatör Oturumu (8 Uzman)</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btnChime" class="chip active" type="button" title="İşlem bitince sesli uyarı">🔔 Ses Açık</button>
+          <span id="activeWin" class="pill hidden"></span>
+          <span id="wsPill" class="pill err">Bağlanıyor…</span>
+        </div>
+      </header>
+
+      <div id="taskBanner" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 18px;font-size:13px;font-weight:600;border-bottom:1px solid rgba(148,163,184,.16);background:rgba(15,23,42,.82);color:#94a3b8;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="taskDot" style="width:9px;height:9px;border-radius:999px;background:#34d399;display:inline-block;"></span>
+          <span id="taskBannerText">Hazır — bir görev verince burada canlı takip edilir.</span>
+        </div>
+        <span id="taskBannerMeta" style="font-size:12px;font-weight:500;opacity:.85;"></span>
+      </div>
+
+      <section id="tab-chat" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="quick" id="specialistRow">
+          <button class="chip active" data-sp="auto">Oto Yönlendir</button>
+          <button class="chip" data-sp="developer">Developer AI</button>
+          <button class="chip" data-sp="research">Research AI</button>
+          <button class="chip" data-sp="computer">Computer AI</button>
+          <button class="chip" data-sp="creative">Creative AI</button>
+          <button class="chip" data-sp="analyst">Analyst AI</button>
+          <button class="chip" data-sp="project_manager">PM AI</button>
+          <button class="chip" data-sp="security">Security AI</button>
+          <button class="chip" data-sp="tester">Tester AI</button>
+        </div>
+        <div id="messages" class="content">
+          <div class="msg ai">K.A.I.R.O. / NOVA hazır. Kalıcı bilgi bankası, Windows 11 yerleşik OCR ve 8 uzman ajan aktif. Ses açılışta kapalıdır.</div>
+        </div>
+        <div class="quick">
+          <button class="chip" data-q="Ekranımda şu an ne açık? Kısaca özetle.">Ekranı özetle</button>
+          <button class="chip" data-q="Chrome'u aç ve YouTube'a gir.">Chrome → YouTube</button>
+          <button class="chip" data-q="Bana bir futbol kulübü kur (isim, renk, konsept).">Futbol kulübü kur</button>
+          <button class="chip" data-q="Bilgisayarımın CPU ve RAM durumunu kontrol et.">CPU / RAM</button>
+        </div>
+        <form id="chatForm" class="composer">
+          <input id="promptInput" placeholder="Bir görev yaz… (ör. Chrome'u aç, YouTube'a gir veya bana bir site kur)" />
+          <button type="submit">Gönder</button>
+        </form>
+      </section>
+
+      <section id="tab-learn" class="content hidden">
+        <form id="learnUrlForm" class="card">
+          <div class="label">YouTube veya Web Linkinden Öğret</div>
+          <div class="btn-grid">
+            <input id="learnUrl" class="field" placeholder="YouTube veya makale linki yapıştır..." />
+            <input id="learnCategory" class="field" placeholder="Kategori (kodlama, otomasyon, genel)" />
+          </div>
+          <input id="learnGoal" class="field" placeholder="Ne öğrensin? (isteğe bağlı, ör. kurulum adımlarını çıkar)" />
+          <div class="btn-grid">
+            <button class="btn active" type="submit">Hızlı Kaydet (Altyazı/Metin)</button>
+            <button id="btnLearnWithAgent" class="btn" type="button">Ajanla Oku, Özetle &amp; Öğren</button>
+          </div>
+          <div id="learnStatus" style="font-size:12px;color:var(--muted);"></div>
+        </form>
+
+        <form id="learnTextForm" class="card">
+          <div class="label">Doğrudan Bilgi / Kural / Komut Öğret</div>
+          <div class="btn-grid">
+            <input id="teachTitle" class="field" placeholder="Konu / Yetenek başlığı" />
+            <input id="teachCat" class="field" placeholder="Kategori (genel, kodlama, kisayol)" />
+          </div>
+          <input id="teachContent" class="field" placeholder="Özet veya kural (ör. Her yeni Python projesinde .venv kullan)" />
+          <input id="teachSteps" class="field" placeholder="Adımlar veya komutlar (isteğe bağlı, ; ile ayırabilirsin)" />
+          <button class="btn active" type="submit">Yetenek Olarak Öğret</button>
+        </form>
+
+        <div class="row">
+          <div class="label">Öğrenilen Yetenekler</div>
+          <input id="learnSearch" class="field" style="max-width:260px;" placeholder="Yeteneklerde ara..." />
+        </div>
+        <div id="learnList" class="grid2"></div>
+      </section>
+
+      <section id="tab-skydive" class="content hidden">
+        <div class="grid2">
+          <div class="card">
+            <div class="row"><div class="label">Çalışma Modu</div><span id="skyModePill" class="pill ok">Otonom</span></div>
+            <div class="btn-grid">
+              <button id="btnModeAct" class="btn active" type="button">Otonom (Yap)</button>
+              <button id="btnModeTeach" class="btn" type="button">Bana Göster (Öğretmen)</button>
+            </div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.4;">
+              "Bana Göster" modunda fare devralınmaz; ekrandaki hedef daire içine alınır.
+            </div>
+          </div>
+          <div class="card">
+            <div class="row"><div class="label">Akıllı Sayaç &amp; Gizlilik</div><span id="skyIdlePill" class="pill ok">Aktif</span></div>
+            <div class="row"><span>Aktif Süre</span><strong id="skyActiveSec">0 sn</strong></div>
+            <div class="row"><span>RAM Kareleri</span><strong id="skyFrames">0</strong></div>
+            <div class="row"><span>Gizlilik</span><span class="pill ok">Yalnızca RAM</span></div>
+          </div>
+        </div>
+
+        <form id="skyGuideForm" class="card">
+          <div class="label">Ekranda Göster (Tıklamadan Daire İçine Al)</div>
+          <div class="btn-grid">
+            <input id="skyGuideQuery" class="field" placeholder="Buton veya metin adı (ör. Kaydet, Gönder)" />
+            <input id="skyGuideLabel" class="field" placeholder="Etiket (isteğe bağlı, ör. Buraya tıkla)" />
+          </div>
+          <div class="btn-grid">
+            <button class="btn active" type="submit">Ekranda Daire İçine Al</button>
+            <button id="btnSkyClear" class="btn" type="button">Çizimleri Temizle</button>
+          </div>
+          <div id="skyStatus" style="font-size:12px;color:var(--muted);"></div>
+        </form>
+
+        <form id="skyChecklistForm" class="card">
+          <div class="label">Ekran Köşesi Plan &amp; Tik Listesi</div>
+          <div class="btn-grid">
+            <input id="skyCheckTitle" class="field" placeholder="Başlık (ör. Video Kurgu Planı)" />
+            <input id="skyCheckDone" class="field" placeholder="Biten numaralar (ör. 1,2)" />
+          </div>
+          <input id="skyCheckItems" class="field" placeholder="Adımları ; ile ayır (ör. Dosyayı aç; Rengi düzenle; Dışa aktar)" />
+          <button class="btn active" type="submit">Listeyi Ekranda Göster</button>
+        </form>
+
+        <form id="skyDiagramForm" class="card">
+          <div class="label">Konuşulandan Canlı Akış Şeması (0 Token)</div>
+          <input id="skyDiagramText" class="field" placeholder="Akışı yaz (ör. Ses gelir -> Niyet ayrılır -> OCR bulur -> Onay istenir -> İşlem yapılır)" />
+          <button class="btn active" type="submit">Şemayı Çiz</button>
+          <div id="skyDiagramOut" style="overflow-x:auto;padding-top:8px;"></div>
+        </form>
+      </section>
+
+      <section id="tab-vision" class="content hidden">
+        <div class="card">
+          <div class="row">
+            <div class="label">Canlı Kamera &amp; Multimodal Görü (30 FPS Akış · ~10 FPS Hızlı CV · ~1 FPS Derin VLM)</div>
+            <button id="btnVisionRefresh" class="btn" style="flex:0;padding:4px 10px;" type="button">Durumu Yenile</button>
+          </div>
+          <div id="visionDeps" style="font-size:12.5px;color:var(--muted);line-height:1.6;">Kütüphane durumu yükleniyor...</div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="label">Canlı Kamera Akışı (Tarayıcı)</div>
+            <video id="visionVideo" autoplay playsinline muted style="width:100%;border-radius:10px;background:#0b1120;min-height:180px;object-fit:cover;"></video>
+            <canvas id="visionCanvas" class="hidden"></canvas>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+              <button id="btnCamStart" class="btn active" type="button">Kamerayı Aç</button>
+              <button id="btnCamStop" class="btn" type="button">Kapat</button>
+              <button id="btnCamCv" class="btn" type="button">0-Token CV Analiz</button>
+              <button id="btnCamAuto" class="btn" type="button">Oto: Kapalı</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="label">Tespit Katmanı (OpenCV / MediaPipe / YOLO)</div>
+            <img id="visionAnnotated" alt="İşlenmiş kamera karesi" style="width:100%;border-radius:10px;background:#0b1120;min-height:180px;object-fit:contain;" />
+            <div id="visionCvSummary" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;">Henüz kare analiz edilmedi.</div>
+            <div id="visionAlerts" style="font-size:12px;color:#fbbf24;margin-top:4px;"></div>
+          </div>
+        </div>
+
+        <form id="visionAskForm" class="card">
+          <div class="label">Multimodal Yapay Zekâya Sor (NVIDIA Live-VLM · Kısa Süreli Hafıza)</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="visionQuestion" class="field" style="flex:1;min-width:220px;" placeholder="Ör. Elimde ne var? Notu özetle. Masada kaç nesne var?" />
+            <button id="btnVisionAsk" class="btn active" type="submit">Görüntüyü Yorumla</button>
+            <button id="btnVisionTts" class="btn" type="button">Sesli Oku: Kapalı</button>
+            <select id="visionVoice" class="field" style="flex:0;min-width:150px;">
+              <option value="tr-TR-AhmetNeural">Ahmet (Doğal)</option>
+              <option value="tr-TR-EmelNeural">Emel (Doğal)</option>
+            </select>
+            <select id="visionRate" class="field" style="flex:0;min-width:90px;">
+              <option value="-5%">0.95x</option>
+              <option value="+4%" selected>1.0x</option>
+              <option value="+12%">1.1x</option>
+            </select>
+            <button id="btnVisionTtsTest" class="btn" style="flex:0;padding:6px 10px;" type="button" onclick="speakTurkish('Merhaba Berkay, doğal Türkçe seslendirme aktif.')" title="Sesi test et">Test</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+            <button class="btn" style="flex:0;padding:4px 10px;font-size:11.5px;" type="button" onclick="visionQuickAsk('Elimde veya önümde ne görüyorsun? Olası kullanım amacını söyle.')">Nesneyi Açıkla</button>
+            <button class="btn" style="flex:0;padding:4px 10px;font-size:11.5px;" type="button" onclick="visionQuickAsk('Kameraya gösterilen yazıyı oku ve Türkçe özetle/çevir.')">Yazı Oku &amp; Çevir</button>
+            <button class="btn" style="flex:0;padding:4px 10px;font-size:11.5px;" type="button" onclick="visionQuickAsk('Masanın üzerindeki nesneleri say ve birbirleriyle ilişkilerini açıkla.')">Nesneleri Say</button>
+            <button class="btn" style="flex:0;padding:4px 10px;font-size:11.5px;" type="button" onclick="visionQuickAsk('Ortamı ve görünen kişilerin/nesnelerin konumlarını kısaca betimle.')">Ortamı Tarif Et</button>
+          </div>
+          <div id="visionAnswer" style="font-size:13px;margin-top:8px;line-height:1.55;"></div>
+        </form>
+
+        <div class="grid2">
+          <form id="visionWatchForm" class="card">
+            <div class="label">Nesne / Renk İzleme Bildirimi (Alerts)</div>
+            <div style="display:flex;gap:8px;">
+              <input id="visionWatchInput" class="field" style="flex:1;" placeholder="Ör. yüz, kedi, kırmızı, bottle (virgülle)" />
+              <button class="btn active" type="submit" style="flex:0;padding:6px 12px;">Kaydet</button>
+            </div>
+            <div id="visionWatchStatus" style="font-size:12px;color:var(--muted);margin-top:6px;">İzlenen hedef yok.</div>
+          </form>
+          <div class="card">
+            <div class="label">Kısa Süreli Görsel Hafıza (Son 5 Gözlem)</div>
+            <div id="visionMemoryBox" style="font-size:12px;color:var(--muted);line-height:1.5;">Henüz gözlem kaydedilmedi.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-ecosystem" class="content hidden">
+        <div class="grid2">
+          <div class="card">
+            <div class="row"><div class="label">Sistem Sağlığı (Health Check)</div><button id="btnEcoRefresh" class="btn" style="flex:0;padding:4px 10px;" type="button">Yenile</button></div>
+            <div id="ecoHealthBox" style="font-size:12.5px;color:var(--muted);line-height:1.6;">Henüz kontrol edilmedi.</div>
+          </div>
+          <div class="card">
+            <div class="label">Gözlem &amp; Hız Metrikleri (Observability)</div>
+            <div id="ecoTimingBox" style="font-size:12.5px;color:var(--muted);line-height:1.6;">Henüz adım kaydedilmedi.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="label">Windows Sanal Masaüstleri (Windows-Use)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn" type="button" onclick="ecoVdm('prev')">← Önceki</button>
+            <button class="btn active" type="button" onclick="ecoVdm('create')">+ Yeni Masaüstü</button>
+            <button class="btn" type="button" onclick="ecoVdm('next')">Sonraki →</button>
+            <button class="btn" type="button" onclick="ecoVdm('close')">Aktifi Kapat</button>
+          </div>
+          <div id="ecoStatus" style="font-size:12px;color:var(--muted);"></div>
+        </div>
+
+        <form id="ecoUiaForm" class="card">
+          <div class="label">Arka Plan UIA &amp; 3 Katmanlı Hedefleme (Stormrider Modu)</div>
+          <div class="btn-grid">
+            <input id="ecoTarget" class="field" placeholder="Buton veya alan adı (ör. Kaydet, Ara)" />
+            <input id="ecoValue" class="field" placeholder="Değer (isteğe bağlı, set_value için)" />
+          </div>
+          <div class="btn-grid">
+            <button class="btn active" type="button" onclick="ecoGround()">3 Katmanlı Bul (UIA→OCR)</button>
+            <button class="btn" type="submit">Fareyi Oynatmadan Tıkla / Yaz</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="tab-history" class="content hidden">
+        <form id="kbForm" class="card">
+          <div class="label">Kişisel Bilgi Bankası (NOVA Memory)</div>
+          <div class="btn-grid">
+            <input id="kbTitle" class="field" placeholder="Başlık (ör. Proje Kuralları)" />
+            <input id="kbCategory" class="field" placeholder="Kategori (general, coding, vision)" />
+          </div>
+          <input id="kbContent" class="field" placeholder="Kaydedilecek bilgi içeriği..." />
+          <div class="btn-grid">
+            <button class="btn active" type="submit">Bilgi Bankasına Kaydet</button>
+            <input id="kbSearch" class="field" placeholder="Notlarda ara..." />
+          </div>
+        </form>
+        <div id="kbList" class="grid2"></div>
+
+        <form id="projForm" class="card">
+          <div class="label">Yeni Kalıcı Proje Kaydet (SQLite)</div>
+          <div class="btn-grid">
+            <input id="projName" class="field" placeholder="Proje adı (ör. Futbol Kulübü)" />
+            <input id="projGoal" class="field" placeholder="Hedef / kısa not" />
+          </div>
+          <button class="btn active" type="submit">Projeyi Kaydet</button>
+        </form>
+        <div id="projList" class="grid2"></div>
+
+        <div class="row"><div class="label">Görev Geçmişi</div><span id="histCount" class="pill">0</span></div>
+        <div id="histList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
+
+      <section id="tab-ocr" class="content hidden">
+        <div class="card">
+          <div class="label">Windows 11 Yerleşik Ekran Okuma (Tesseract Gerekmez)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button id="btnOcrRead" class="btn active">Ekranı Oku</button>
+            <input id="ocrQuery" class="field" style="flex:1;min-width:180px;" placeholder="Ekranda metin ara (ör. Dosya Kaydet)" />
+            <button id="btnOcrFind" class="btn">Bul</button>
+            <button id="btnOcrClick" class="btn">Bul &amp; Tıkla</button>
+          </div>
+          <div id="ocrStatus" style="font-size:12px;color:var(--muted);"></div>
+        </div>
+        <div class="card">
+          <div id="ocrHeader" class="label">Okunan Metin</div>
+          <div id="ocrText" class="ocr-box">Henüz ekran okunmadı.</div>
+        </div>
+      </section>
+
+      <section id="tab-arch" class="content hidden">
+        <div id="archGrid" class="grid2"></div>
+      </section>
+
+      <section id="tab-settings" class="content hidden">
+        <div class="grid2">
+          <div class="card">
+            <div class="row"><strong>Fare Hızı</strong><span id="mouseSpeedVal" class="pill">1.0×</span></div>
+            <input id="mouseSpeed" type="range" min="0.5" max="3" step="0.1" value="1.0" style="width:100%;accent-color:#38bdf8;" />
+          </div>
+          <div class="card">
+            <div class="row"><strong>Otonom Mod</strong><span id="autoPill" class="pill ok">Güvenli</span></div>
+            <button id="btnAuto" class="btn">Değiştir</button>
+          </div>
+          <div class="card">
+            <div class="label">Güvenlik</div>
+            <div style="font-size:13px;color:var(--muted);line-height:1.5;">
+              • Çift Esc acil durdurma aktif<br />
+              • Sol üst köşe failsafe aktif<br />
+              • Ses açılışta kapalı<br />
+              • Ekran kareleri yalnızca RAM'de
+            </div>
+          </div>
+        </div>
+      </section>
+      <nav class="mobile-nav" aria-label="Mobil Menü">
+        <button class="active" data-tab="chat">Sohbet</button>
+        <button data-tab="vision">Kamera</button>
+        <button data-tab="learn">Öğret</button>
+        <button data-tab="skydive">Skydive</button>
+        <button data-tab="ecosystem">Sağlık</button>
+        <button data-tab="history">Hafıza</button>
+        <button data-tab="ocr">OCR</button>
+        <button data-tab="settings">Ayarlar</button>
+      </nav>
+    </main>
+  </div>
+
+  <script>
+    const qs = (s) => document.querySelector(s);
+    const messages = qs("#messages");
+    const orb = qs("#orb");
+    let ws = null;
+    let currentAuto = false;
+    let selectedSpecialist = "auto";
+    let activeAgentName = "";
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function addMsg(role, text, meta) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = text + (meta ? "\n" + meta : "");
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function setTab(name) {
+      document.querySelectorAll(".nav-btn, .mobile-nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      ["chat","learn","skydive","ecosystem","vision","history","ocr","arch","settings"].forEach((t) => qs("#tab-" + t).classList.toggle("hidden", t !== name));
+      const titles = {
+        chat: activeAgentName ? `Canlı Oturum · ${activeAgentName}` : "Canlı Operatör Oturumu (8 Uzman)",
+        learn: "YouTube, Web & Not Öğretme Merkezi",
+        skydive: "Skydive Modu · Bana Göster, Plan & Canlı Şema",
+        ecosystem: "8 Proje Ekosistem Entegrasyonu, Sağlık & Gözlem",
+        vision: "Canlı Kamera & Multimodal Görü (Live VLM + OpenCV + MediaPipe + YOLO)",
+        history: "Kişisel Bilgi Bankası, Projeler & Görev Geçmişi",
+        ocr: "Canlı Ekran Okuma (Windows 11 Yerleşik OCR)",
+        arch: "Python · TypeScript · Rust · C++ Mimarisi",
+        settings: "Ayarlar & Güvenlik"
+      };
+      qs("#topTitle").textContent = titles[name];
+      if (name === "learn") { loadLearnedSkills(); }
+      if (name === "skydive") { loadSkydiveStatus(); }
+      if (name === "ecosystem") { loadEcosystem(); }
+      if (name === "vision") { loadVisionStatus(); }
+      if (name === "history") { loadKnowledge(); loadHistory(); loadProjects(); }
+    }
+    document.querySelectorAll(".nav-btn, .mobile-nav button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+    document.querySelectorAll("#specialistRow .chip").forEach((b) => b.addEventListener("click", () => {
+      selectedSpecialist = b.dataset.sp;
+      document.querySelectorAll("#specialistRow .chip").forEach((x) => x.classList.toggle("active", x === b));
+    }));
+
+    let chimeEnabled = true;
+    let taskTimerId = null;
+    let taskStartedAt = 0;
+
+    function playDoneChime(ok) {
+      if (!chimeEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const notes = ok ? [523.25, 783.99] : [330, 261.63];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.11);
+          gain.gain.setValueAtTime(0.06, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.24);
+        });
+      } catch {}
+    }
+
+    function setTaskIndicator(state, text, meta) {
+      const banner = qs("#taskBanner");
+      const dot = qs("#taskDot");
+      const bText = qs("#taskBannerText");
+      const bMeta = qs("#taskBannerMeta");
+      const sendBtn = qs("#chatForm button[type='submit']");
+      if (taskTimerId) { clearInterval(taskTimerId); taskTimerId = null; }
+
+      if (state === "running") {
+        taskStartedAt = Date.now();
+        orb.classList.add("thinking");
+        qs("#statePill").textContent = "Çalışıyor";
+        qs("#statePill").className = "pill warn";
+        if (banner) { banner.style.background = "rgba(180,83,9,.22)"; banner.style.color = "#fde68a"; }
+        if (dot) dot.style.background = "#fbbf24";
+        if (bText) bText.textContent = text || "İşlem devam ediyor…";
+        if (bMeta) bMeta.textContent = "0.0 sn";
+        if (sendBtn) { sendBtn.textContent = "⏳ Çalışıyor…"; }
+        document.title = "⏳ K.A.I.R.O. Çalışıyor…";
+        taskTimerId = setInterval(() => {
+          const sec = ((Date.now() - taskStartedAt) / 1000).toFixed(1);
+          if (bMeta) bMeta.textContent = `${sec} sn`;
+          document.title = `⏳ [${Math.floor(sec)}s] K.A.I.R.O. Çalışıyor…`;
+        }, 500);
+      } else if (state === "done") {
+        orb.classList.remove("thinking");
+        qs("#statePill").textContent = "Bitti";
+        qs("#statePill").className = "pill ok";
+        if (banner) { banner.style.background = "rgba(6,78,59,.42)"; banner.style.color = "#a7f3d0"; }
+        if (dot) dot.style.background = "#10b981";
+        if (bText) bText.textContent = text || "✅ İşlem tamamlandı!";
+        if (bMeta) bMeta.textContent = meta || "";
+        if (sendBtn) { sendBtn.textContent = "Gönder"; }
+        document.title = "✅ Bitti — K.A.I.R.O.";
+        playDoneChime(true);
+      } else if (state === "stopped") {
+        orb.classList.remove("thinking");
+        qs("#statePill").textContent = "Durdu";
+        qs("#statePill").className = "pill warn";
+        if (banner) { banner.style.background = "rgba(69,26,3,.42)"; banner.style.color = "#fde68a"; }
+        if (dot) dot.style.background = "#f59e0b";
+        if (bText) bText.textContent = text || "⛔ İşlem durduruldu.";
+        if (bMeta) bMeta.textContent = meta || "";
+        if (sendBtn) { sendBtn.textContent = "Gönder"; }
+        document.title = "⛔ Durduruldu — K.A.I.R.O.";
+      } else if (state === "error") {
+        orb.classList.remove("thinking");
+        qs("#statePill").textContent = "Hata";
+        qs("#statePill").className = "pill err";
+        if (banner) { banner.style.background = "rgba(127,29,29,.42)"; banner.style.color = "#fecaca"; }
+        if (dot) dot.style.background = "#ef4444";
+        if (bText) bText.textContent = text || "⚠️ Hata oluştu.";
+        if (bMeta) bMeta.textContent = meta || "";
+        if (sendBtn) { sendBtn.textContent = "Gönder"; }
+        document.title = "⚠️ Hata — K.A.I.R.O.";
+        playDoneChime(false);
+      }
+    }
+
+    if (qs("#btnChime")) {
+      qs("#btnChime").onclick = () => {
+        chimeEnabled = !chimeEnabled;
+        qs("#btnChime").textContent = chimeEnabled ? "🔔 Ses Açık" : "🔕 Ses Kapalı";
+        qs("#btnChime").classList.toggle("active", chimeEnabled);
+      };
+    }
+
+    function connectWs() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      ws = new WebSocket(proto + "://" + location.host + "/ws");
+      ws.onopen = () => { qs("#wsPill").textContent = "WS Bağlı"; qs("#wsPill").className = "pill ok"; };
+      ws.onclose = () => { qs("#wsPill").textContent = "Bağlantı Yok"; qs("#wsPill").className = "pill err"; setTimeout(connectWs, 2500); };
+      ws.onmessage = (ev) => {
+        const d = JSON.parse(ev.data);
+        if (d.type === "routed") {
+          activeAgentName = d.specialist.name;
+          qs("#topTitle").textContent = `Canlı Oturum · ${activeAgentName}`;
+          addMsg("step", `${activeAgentName} devrede · Plan: ${(d.plan || []).join(" → ")}`);
+        } else if (d.type === "thinking") {
+          setTaskIndicator("running", `⏳ ${activeAgentName || "K.A.I.R.O."} çalışıyor…`);
+        } else if (d.type === "step") {
+          addMsg("step", d.text);
+          if (qs("#taskBannerText")) qs("#taskBannerText").textContent = `⏳ ${String(d.text).slice(0, 72)}`;
+        } else if (d.type === "reply") {
+          const meta = `${d.steps} adım · ${Number(d.elapsed).toFixed(1)} sn`;
+          setTaskIndicator("done", "✅ İşlem tamamlandı!", meta);
+          addMsg("ai", d.text, `${d.specialist ? d.specialist + " · " : ""}${meta}`);
+          loadHistory();
+        } else if (d.type === "stopped") {
+          setTaskIndicator("stopped", "⛔ İşlem durduruldu.");
+          addMsg("step", d.message);
+          loadHistory();
+        } else if (d.type === "error") {
+          setTaskIndicator("error", "⚠️ İşlem hata verdi.");
+          addMsg("error", d.text);
+          loadHistory();
+        }
+      };
+    }
+
+    async function loadStatus() {
+      try {
+        const r = await fetch("/api/status");
+        const s = await r.json();
+        qs("#cpuVal").textContent = Math.round(s.cpu_pct) + "%";
+        qs("#ramVal").textContent = s.ram_used_gb + " / " + s.ram_total_gb + " GB";
+        const pCount = s.memory_stats ? s.memory_stats.projects : 0;
+        const kCount = s.knowledge_stats ? (s.knowledge_stats.knowledge_items || 0) : 0;
+        qs("#toolsVal").textContent = `${s.tools_count} / ${pCount} / ${kCount}`;
+        qs("#kbCount").textContent = kCount;
+        currentAuto = !!s.autonomous_mode;
+        qs("#autoPill").textContent = currentAuto ? "Açık" : "Güvenli";
+        qs("#autoPill").className = "pill " + (currentAuto ? "warn" : "ok");
+        const fast = s.live && s.live.speed_mode === "fastest";
+        qs("#btnDefault").classList.toggle("active", !fast);
+        qs("#btnFastest").classList.toggle("active", fast);
+        if (s.active_window) { qs("#activeWin").textContent = s.active_window.slice(0, 32); qs("#activeWin").classList.remove("hidden"); }
+        if (s.architecture) renderArch(s.architecture);
+      } catch {}
+    }
+
+    function renderArch(a) {
+      const items = [
+        ["Python", a.python, "8 uzman ajanlı yönlendirici, SQLite kişisel bilgi bankası, Windows 11 yerleşik OCR ve 110+ otomasyon aracı."],
+        ["TypeScript + React + Electron", a.typescript, "Masaüstü uygulama kabuğu (desktop_window.py / ui-ts/electron)."],
+        ["Rust", a.rust, "Düşük seviyeli Windows fare/klavye/pencere kontrol köprüsü."],
+        ["C++20", a.cpp, "LiveScreenStream kare farkı hızlandırması (native_bridge)."]
+      ];
+      qs("#archGrid").innerHTML = items.map(([name, info, desc]) =>
+        `<div class="card"><div class="row"><strong>${name}</strong><span class="pill ${info.active ? "ok" : "warn"}">${info.mode}</span></div><div style="font-size:13px;color:var(--muted);line-height:1.45;">${desc}</div><div style="font-size:11px;color:var(--muted);">${info.detail}</div></div>`
+      ).join("");
+    }
+
+    async function loadKnowledge(query) {
+      try {
+        const q = (query !== undefined ? query : qs("#kbSearch").value || "").trim();
+        const url = q ? `/api/knowledge?q=${encodeURIComponent(q)}` : "/api/knowledge";
+        const r = await fetch(url);
+        const d = await r.json();
+        const items = d.items || [];
+        qs("#kbCount").textContent = (d.stats && d.stats.knowledge_items !== undefined) ? d.stats.knowledge_items : items.length;
+        qs("#kbList").innerHTML = items.map((k) =>
+          `<div class="card"><div class="row"><span class="pill ok">${escapeHtml(k.category)}</span><button class="btn" onclick="deleteKb(${k.id})">Sil</button></div><strong>${escapeHtml(k.title)}</strong><div style="font-size:12.5px;color:var(--muted);">${escapeHtml(k.content)}</div></div>`
+        ).join("");
+      } catch {}
+    }
+
+    window.deleteKb = async (id) => {
+      await fetch(`/api/knowledge/${id}`, { method: "DELETE" });
+      loadKnowledge();
+      loadStatus();
+    };
+
+    async function loadProjects() {
+      try {
+        const r = await fetch("/api/projects");
+        const d = await r.json();
+        const items = d.items || [];
+        qs("#projList").innerHTML = items.map((p) =>
+          `<div class="card"><div class="row"><span>${escapeHtml(p.updated_at)}</span><span class="pill ok">${escapeHtml(p.specialist)}</span></div><strong>${escapeHtml(p.name)}</strong><div style="font-size:12.5px;color:var(--muted);">${escapeHtml(p.goal || "")}</div></div>`
+        ).join("");
+      } catch {}
+    }
+
+    async function loadHistory() {
+      try {
+        const r = await fetch("/api/history");
+        const d = await r.json();
+        const items = d.items || [];
+        qs("#histCount").textContent = items.length;
+        qs("#histList").innerHTML = items.length ? items.map((i) =>
+          `<div class="card"><div class="row"><span>${escapeHtml(i.timestamp)}</span><span class="pill ${i.status === "done" ? "ok" : i.status === "error" ? "err" : "warn"}">${escapeHtml(i.specialist || "ai")} · ${escapeHtml(i.status)} · ${i.steps} adım · ${i.elapsed}s</span></div><strong>${escapeHtml(i.prompt)}</strong><div style="font-size:12.5px;color:var(--muted);">${escapeHtml(i.reply || "")}</div></div>`
+        ).join("") : `<div class="card">Henüz kaydedilmiş görev yok.</div>`;
+      } catch {}
+    }
+
+    async function runOcrRead() {
+      qs("#ocrStatus").textContent = "Ekran okunuyor (Windows 11 OCR)...";
+      try {
+        const r = await fetch("/api/ocr/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ monitor: 1, lang: "tr" }) });
+        const d = await r.json();
+        if (!d.ok) {
+          qs("#ocrStatus").textContent = d.error || "OCR hatası";
+          return;
+        }
+        qs("#ocrStatus").textContent = `${d.engine} (${d.language}) · ${d.line_count || 0} satır`;
+        qs("#ocrHeader").textContent = d.active_window ? `Okunan Metin · ${d.active_window}` : "Okunan Metin";
+        qs("#ocrText").textContent = d.text || "(Ekranda metin bulunamadı)";
+      } catch (err) {
+        qs("#ocrStatus").textContent = String(err);
+      }
+    }
+
+    async function runOcrFind(clickMatch) {
+      const q = qs("#ocrQuery").value.trim();
+      if (!q) return;
+      qs("#ocrStatus").textContent = `Ekranda "${q}" aranıyor...`;
+      try {
+        const r = await fetch("/api/ocr/find", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, click_match: clickMatch, monitor: 1, lang: "tr" }) });
+        const d = await r.json();
+        if (!d.ok) { qs("#ocrStatus").textContent = d.error || "Arama hatası"; return; }
+        if (clickMatch && d.clicked) {
+          qs("#ocrStatus").textContent = `Tıklandı: "${d.clicked.text}" (${d.clicked.x}, ${d.clicked.y})`;
+        } else {
+          qs("#ocrStatus").textContent = `${d.total_matches || 0} eşleşme bulundu.`;
+          qs("#ocrText").textContent = (d.matches || []).map((m) => `(${m.x}, ${m.y}) [${m.match_type}] ${m.text}`).join("\n") || "(Eşleşme yok)";
+        }
+      } catch (err) {
+        qs("#ocrStatus").textContent = String(err);
+      }
+    }
+
+    function sendText(text) {
+      const t = (text || "").trim();
+      if (!t) return;
+      setTab("chat");
+      addMsg("user", t);
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "chat", text: t, specialist: selectedSpecialist }));
+      else addMsg("error", "WebSocket bağlantısı yok.");
+    }
+
+    qs("#kbForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = qs("#kbTitle").value.trim();
+      const content = qs("#kbContent").value.trim();
+      if (!title || !content) return;
+      await fetch("/api/knowledge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content, category: qs("#kbCategory").value.trim() || "general", tags: "" })
+      });
+      qs("#kbTitle").value = "";
+      qs("#kbContent").value = "";
+      loadKnowledge();
+      loadStatus();
+    });
+    qs("#kbSearch").addEventListener("input", (e) => loadKnowledge(e.target.value));
+    qs("#btnOcrRead").onclick = runOcrRead;
+    qs("#btnOcrFind").onclick = () => runOcrFind(false);
+    qs("#btnOcrClick").onclick = () => runOcrFind(true);
+
+    qs("#projForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = qs("#projName").value.trim();
+      if (!name) return;
+      await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, goal: qs("#projGoal").value.trim(), specialist: selectedSpecialist })
+      });
+      qs("#projName").value = "";
+      qs("#projGoal").value = "";
+      loadProjects();
+      loadStatus();
+    });
+
+    qs("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendText(qs("#promptInput").value); qs("#promptInput").value = ""; });
+    document.querySelectorAll("[data-q]").forEach((c) => c.addEventListener("click", () => sendText(c.dataset.q)));
+    qs("#btnDefault").onclick = () => fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ speed_mode: "default" }) }).then(loadStatus);
+    qs("#btnFastest").onclick = () => fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ speed_mode: "fastest" }) }).then(loadStatus);
+    qs("#btnAuto").onclick = () => fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ autonomous_mode: !currentAuto }) }).then(loadStatus);
+    qs("#btnClearOverlay").onclick = () => fetch("/api/overlay/clear", { method: "POST" });
+    qs("#btnStop").onclick = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "stop" })); fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ emergency_action: "stop" }) }); };
+    qs("#mouseSpeed").addEventListener("input", (e) => {
+      const v = parseFloat(e.target.value);
+      qs("#mouseSpeedVal").textContent = v.toFixed(1) + "×";
+      fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mouse_speed: v }) });
+    });
+
+    async function loadLearnedSkills(query) {
+      try {
+        const q = (query !== undefined ? query : (qs("#learnSearch") ? qs("#learnSearch").value : "")).trim();
+        const url = q ? `/api/learn/skills?q=${encodeURIComponent(q)}` : "/api/learn/skills";
+        const r = await fetch(url);
+        const d = await r.json();
+        const skills = d.skills || [];
+        if (qs("#learnCount")) qs("#learnCount").textContent = d.count !== undefined ? d.count : skills.length;
+        const box = qs("#learnList");
+        if (!box) return;
+        box.innerHTML = skills.map((s) =>
+          `<div class="card"><div class="row"><strong>${escapeHtml(s.title)}</strong><div style="display:flex;gap:6px;align-items:center;"><span class="pill ok">${escapeHtml(s.source_type || "manual")}</span><span class="pill">${escapeHtml(s.category || "genel")}</span><button class="btn" style="padding:4px 8px;flex:0;" onclick="deleteLearnedSkill(${s.id})">Sil</button></div></div><div style="font-size:12.5px;color:var(--muted);line-height:1.45;">${escapeHtml(String(s.summary || "").slice(0, 260))}</div><div style="font-size:11px;color:#64748b;">Kullanım: ${s.times_used || 0}${s.source_url ? " · " + escapeHtml(s.source_url.slice(0, 48)) : ""}</div></div>`
+        ).join("") || `<div class="card" style="color:var(--muted);font-size:13px;">Henüz öğrenilmiş yetenek yok. Yukarıya bir YouTube linki veya not ekleyerek başlat.</div>`;
+      } catch {}
+    }
+
+    async function deleteLearnedSkill(id) {
+      await fetch(`/api/learn/skills/${id}`, { method: "DELETE" });
+      loadLearnedSkills();
+      loadKnowledge();
+    }
+
+    qs("#learnUrlForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const url = qs("#learnUrl").value.trim();
+      if (!url) return;
+      qs("#learnStatus").textContent = "İçerik okunuyor ve öğreniliyor...";
+      try {
+        const r = await fetch("/api/learn/url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            goal: qs("#learnGoal").value.trim(),
+            category: qs("#learnCategory").value.trim() || "genel",
+            save_directly: true
+          })
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          qs("#learnStatus").textContent = d.error || "Link okunamadı.";
+          return;
+        }
+        const title = (d.info && d.info.title) ? d.info.title : url;
+        qs("#learnStatus").textContent = `Öğrenildi ve kaydedildi: "${title}" (${(d.info && d.info.char_count) || 0} karakter)`;
+        qs("#learnUrl").value = "";
+        qs("#learnGoal").value = "";
+        loadLearnedSkills();
+        loadKnowledge();
+      } catch (err) {
+        qs("#learnStatus").textContent = String(err);
+      }
+    });
+
+    qs("#btnLearnWithAgent").onclick = () => {
+      const url = qs("#learnUrl").value.trim();
+      if (!url) { qs("#learnStatus").textContent = "Önce bir YouTube veya web linki yapıştır."; return; }
+      const goal = qs("#learnGoal").value.trim();
+      const prompt = goal
+        ? `Şu bağlantıyı learn_from_url ile oku, "${goal}" odağında özetle ve kalıcı olarak save_learned_skill ile öğren: ${url}`
+        : `Şu bağlantıyı learn_from_url ile oku, önemli adımları çıkar ve kalıcı olarak save_learned_skill ile öğren: ${url}`;
+      qs("#learnUrl").value = "";
+      qs("#learnGoal").value = "";
+      sendText(prompt);
+    };
+
+    qs("#learnTextForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = qs("#teachTitle").value.trim();
+      const content = qs("#teachContent").value.trim();
+      if (!title || !content) return;
+      const rawSteps = qs("#teachSteps").value.trim();
+      const steps = rawSteps ? rawSteps.split(";").map((x) => x.trim()).filter(Boolean).join("\n") : "";
+      const r = await fetch("/api/learn/text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          content,
+          steps,
+          category: qs("#teachCat").value.trim() || "genel"
+        })
+      });
+      const d = await r.json();
+      if (d.ok) {
+        qs("#teachTitle").value = "";
+        qs("#teachContent").value = "";
+        qs("#teachSteps").value = "";
+        qs("#learnStatus").textContent = `Yeni yetenek öğretildi: "${title}"`;
+        loadLearnedSkills();
+        loadKnowledge();
+      }
+    });
+
+    qs("#learnSearch").addEventListener("input", (e) => loadLearnedSkills(e.target.value));
+
+    async function loadSkydiveStatus() {
+      try {
+        const r = await fetch("/api/skydive/status");
+        const d = await r.json();
+        if (!d.ok) return;
+        const teach = !!d.teacher_mode;
+        if (qs("#btnModeAct")) qs("#btnModeAct").classList.toggle("active", !teach);
+        if (qs("#btnModeTeach")) qs("#btnModeTeach").classList.toggle("active", teach);
+        if (qs("#skyModePill")) qs("#skyModePill").textContent = teach ? "Öğretmen" : "Otonom";
+        if (qs("#skyPill")) qs("#skyPill").textContent = teach ? "Göster" : "Canlı";
+        if (qs("#skyActiveSec")) qs("#skyActiveSec").textContent = `${Math.round(d.active_seconds || 0)} sn`;
+        if (qs("#skyFrames")) qs("#skyFrames").textContent = d.frames_in_ram || 0;
+        if (qs("#skyIdlePill")) {
+          qs("#skyIdlePill").textContent = d.idle_paused ? "Boşta Durdu" : "Aktif";
+          qs("#skyIdlePill").className = d.idle_paused ? "pill" : "pill ok";
+        }
+      } catch {}
+    }
+
+    function renderDiagramNodes(nodes) {
+      const box = qs("#skyDiagramOut");
+      if (!box) return;
+      if (!nodes || !nodes.length) { box.textContent = ""; return; }
+      const html = nodes.map((n, idx) =>
+        `<div style="display:flex;align-items:center;gap:8px;">` +
+        `<div style="padding:8px 12px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;color:#f8fafc;font-size:12.5px;white-space:nowrap;">${idx + 1}. ${escapeHtml(n)}</div>` +
+        (idx < nodes.length - 1 ? `<span style="color:#38bdf8;font-weight:700;">→</span>` : "") +
+        `</div>`
+      ).join("");
+      box.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;">${html}</div>`;
+    }
+
+    qs("#btnModeAct").onclick = () => fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ teacher_mode: false }) }).then(loadSkydiveStatus);
+    qs("#btnModeTeach").onclick = () => fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ teacher_mode: true }) }).then(loadSkydiveStatus);
+    qs("#btnSkyClear").onclick = () => fetch("/api/overlay/clear", { method: "POST" }).then(() => { qs("#skyStatus").textContent = "Ekran çizimleri temizlendi."; });
+
+    qs("#skyGuideForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = qs("#skyGuideQuery").value.trim();
+      if (!query) return;
+      qs("#skyStatus").textContent = `Ekranda "${query}" aranıp işaretleniyor...`;
+      try {
+        const r = await fetch("/api/skydive/guide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, label: qs("#skyGuideLabel").value.trim(), monitor: 1, lang: "tr", duration_seconds: 12 })
+        });
+        const d = await r.json();
+        qs("#skyStatus").textContent = d.ok
+          ? `İşaretlendi (tıklanmadı): "${d.highlighted.text}" (${d.highlighted.x}, ${d.highlighted.y})`
+          : (d.error || "Hedef ekranda bulunamadı.");
+      } catch (err) {
+        qs("#skyStatus").textContent = String(err);
+      }
+    });
+
+    qs("#skyChecklistForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const items = qs("#skyCheckItems").value.trim();
+      if (!items) return;
+      const r = await fetch("/api/skydive/checklist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: qs("#skyCheckTitle").value.trim() || "K.A.I.R.O. Planı",
+          items,
+          done_indices: qs("#skyCheckDone").value.trim(),
+          duration_seconds: 30
+        })
+      });
+      const d = await r.json();
+      qs("#skyStatus").textContent = d.ok ? `Ekran köşesine ${d.items.length} maddelik liste eklendi.` : (d.error || "Liste gösterilemedi.");
+    });
+
+    qs("#skyDiagramForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = qs("#skyDiagramText").value.trim();
+      if (!text) return;
+      const r = await fetch("/api/skydive/diagram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      const d = await r.json();
+      if (d.ok) renderDiagramNodes(d.nodes || []);
+    });
+
+    async function loadEcosystem() {
+      try {
+        const [hr, tr] = await Promise.all([fetch("/api/ecosystem/health"), fetch("/api/ecosystem/timings")]);
+        const h = await hr.json();
+        const t = await tr.json();
+        if (h.ok) {
+          const pkgs = h.packages || {};
+          const okN = Object.values(pkgs).filter(Boolean).length;
+          const totN = Object.keys(pkgs).length;
+          const missing = Object.entries(pkgs).filter(([,v]) => !v).map(([k]) => k).join(", ") || "Yok";
+          qs("#ecoHealthBox").innerHTML =
+            `Python: <strong>${escapeHtml(h.python)}</strong> · Araçlar: <strong>${h.tool_count}</strong><br/>` +
+            `Paketler: <strong>${okN}/${totN}</strong> (Eksik: ${escapeHtml(missing)})<br/>` +
+            `Chrome CDP (9222): <strong>${h.chrome_cdp_9222 ? "Açık" : "Kapalı"}</strong>`;
+        }
+        if (t.ok) {
+          const a = t.avg_ms || {};
+          qs("#ecoTimingBox").innerHTML =
+            `Toplam Adım: <strong>${t.total_steps || 0}</strong> · Başarı: <strong>%${t.success_rate_pct || 0}</strong><br/>` +
+            `0-LLM Kısayol: <strong>${t.zero_llm_hits || 0}</strong><br/>` +
+            `Ort. Süre (ms) — UIA: <strong>${a.uia || 0}</strong> · OCR/Ekran: <strong>${a.capture || 0}</strong> · Çalıştırma: <strong>${a.execute || 0}</strong>`;
+        }
+      } catch {}
+    }
+
+    async function ecoVdm(action) {
+      const r = await fetch("/api/ecosystem/vdm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const d = await r.json();
+      qs("#ecoStatus").textContent = d.ok ? `Sanal masaüstü: ${d.action} (${d.hotkey})` : (d.error || "İşlem başarısız.");
+      loadEcosystem();
+    }
+
+    async function ecoGround() {
+      const target = qs("#ecoTarget").value.trim();
+      if (!target) return;
+      qs("#ecoStatus").textContent = `"${target}" aranıyor (UIA → OCR)...`;
+      const r = await fetch("/api/ecosystem/ground", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }) });
+      const d = await r.json();
+      qs("#ecoStatus").textContent = d.ok ? `Bulundu [${d.tier}] ${d.ms} ms → (${d.x}, ${d.y})` : (d.error || "Bulunamadı");
+      loadEcosystem();
+    }
+
+    qs("#btnEcoRefresh").onclick = loadEcosystem;
+    qs("#ecoUiaForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = qs("#ecoTarget").value.trim();
+      const value = qs("#ecoValue").value.trim();
+      if (!name) return;
+      const action = value ? "set_value" : "invoke";
+      const r = await fetch("/api/ecosystem/uia-bg", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, action, value }) });
+      const d = await r.json();
+      qs("#ecoStatus").textContent = d.ok ? `Arka planda uygulandı (${d.pattern}) · ${d.uia_ms} ms` : (d.error || "Uygulanamadı");
+      loadEcosystem();
+    });
+
+    let visionStream = null;
+    let visionAutoTimer = null;
+    let visionTtsOn = false;
+
+    function renderVisionMemory(items) {
+      const box = qs("#visionMemoryBox");
+      if (!box) return;
+      if (!items || !items.length) { box.textContent = "Henüz gözlem kaydedilmedi."; return; }
+      box.innerHTML = items.map((m) =>
+        `<div><strong>[${escapeHtml(m.ts)}]</strong> (${escapeHtml(m.source)}) ${escapeHtml(m.summary)}</div>`
+      ).join("");
+    }
+
+    async function loadVisionStatus() {
+      try {
+        const d = await (await fetch("/api/vision/status")).json();
+        if (!d.ok) return;
+        const cv = d.opencv || {};
+        const mp = d.mediapipe || {};
+        const yolo = d.ultralytics || {};
+        const pill = qs("#visionPill");
+        if (pill) pill.textContent = yolo.installed ? "YOLO" : (cv.installed ? "CV" : "!");
+        qs("#visionDeps").innerHTML =
+          `OpenCV: <strong>${cv.installed ? "Kurulu v" + escapeHtml(cv.version) : "Eksik"}</strong> · ` +
+          `MediaPipe (${escapeHtml(mp.api || "-")}): <strong>${mp.installed ? "Kurulu v" + escapeHtml(mp.version) : "Eksik"}</strong> ` +
+          `(Modeller: ${mp.models_ready ? "Hazır" : "Opsiyonel .task bekleniyor"}) · ` +
+          `Ultralytics YOLO: <strong>${yolo.installed ? "Kurulu v" + escapeHtml(yolo.version) : "Opsiyonel (pip install ultralytics)"}</strong>`;
+        if (d.watch_targets && d.watch_targets.length) {
+          qs("#visionWatchStatus").textContent = "İzlenenler: " + d.watch_targets.join(", ");
+        }
+        renderVisionMemory(d.recent_memory || []);
+      } catch {}
+    }
+
+    async function visionStartCam() {
+      try {
+        if (visionStream) return;
+        visionStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        qs("#visionVideo").srcObject = visionStream;
+        qs("#visionCvSummary").textContent = "Kamera aktif. '0-Token CV Analiz' veya 'Görüntüyü Yorumla' butonunu kullan.";
+      } catch (err) {
+        qs("#visionCvSummary").textContent = "Tarayıcı kamerası açılamadı (backend OpenCV fallback kullanılacak): " + String(err);
+      }
+    }
+
+    function visionStopCam() {
+      if (visionAutoTimer) { clearInterval(visionAutoTimer); visionAutoTimer = null; qs("#btnCamAuto").textContent = "Oto: Kapalı"; }
+      if (visionStream) {
+        visionStream.getTracks().forEach((t) => t.stop());
+        visionStream = null;
+        qs("#visionVideo").srcObject = null;
+      }
+    }
+
+    function grabVisionFrameB64() {
+      const video = qs("#visionVideo");
+      if (!visionStream || !video || !video.videoWidth) return "";
+      const canvas = qs("#visionCanvas");
+      canvas.width = Math.min(640, video.videoWidth);
+      canvas.height = Math.round(canvas.width * (video.videoHeight / video.videoWidth));
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.8);
+    }
+
+    function visionQuickAsk(q) {
+      qs("#visionQuestion").value = q;
+      visionAnalyze(true);
+    }
+
+    async function visionAnalyze(useVlm = false) {
+      const imgB64 = grabVisionFrameB64();
+      const question = qs("#visionQuestion").value.trim();
+      qs("#visionCvSummary").textContent = useVlm ? "CV + Multimodal VLM analiz ediliyor..." : "OpenCV analizi yapılıyor...";
+      try {
+        const r = await fetch("/api/vision/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image_b64: imgB64, question, use_vlm: useVlm, run_yolo: true, run_mediapipe: true })
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          qs("#visionCvSummary").textContent = d.error || "Analiz başarısız.";
+          return;
+        }
+        if (d.annotated_image) qs("#visionAnnotated").src = d.annotated_image;
+        qs("#visionCvSummary").textContent = `${d.summary} · (${d.elapsed_ms} ms)`;
+        if (d.matched_alerts && d.matched_alerts.length) {
+          qs("#visionAlerts").textContent = "🔔 Bildirim eşleşmesi: " + d.matched_alerts.join(", ");
+        } else {
+          qs("#visionAlerts").textContent = "";
+        }
+        renderVisionMemory(d.recent_memory || []);
+        if (useVlm) {
+          if (d.vlm_ok && d.vlm_answer) {
+            qs("#visionAnswer").innerHTML = `<strong>Yanıt (${escapeHtml(d.vlm_model || "VLM")}):</strong> ${escapeHtml(d.vlm_answer)}`;
+            if (visionTtsOn) { speakTurkish(d.vlm_answer); }
+          } else {
+            qs("#visionAnswer").textContent = d.vlm_error || "VLM yanıtı alınamadı.";
+          }
+        }
+      } catch (err) {
+        qs("#visionCvSummary").textContent = String(err);
+      }
+    }
+
+    let _activeTtsAudio = null;
+    async function speakTurkish(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      if (_activeTtsAudio) {
+        try { _activeTtsAudio.pause(); _activeTtsAudio = null; } catch {}
+      }
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      const voice = (qs("#visionVoice") && qs("#visionVoice").value) || "tr-TR-AhmetNeural";
+      const rate = (qs("#visionRate") && qs("#visionRate").value) || "+4%";
+      try {
+        const r = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean, voice, rate })
+        });
+        if (r.ok) {
+          const blob = await r.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          _activeTtsAudio = audio;
+          audio.onended = () => { URL.revokeObjectURL(url); if (_activeTtsAudio === audio) _activeTtsAudio = null; };
+          await audio.play();
+          return;
+        }
+      } catch {}
+      // Offline fallback to best available browser Turkish voice
+      if ("speechSynthesis" in window) {
+        try {
+          const u = new SpeechSynthesisUtterance(clean);
+          u.lang = "tr-TR";
+          u.rate = rate === "-5%" ? 0.95 : (rate === "+12%" ? 1.1 : 1.0);
+          const trVoice = (window.speechSynthesis.getVoices() || []).find((v) => v.lang && v.lang.toLowerCase().startsWith("tr"));
+          if (trVoice) u.voice = trVoice;
+          window.speechSynthesis.speak(u);
+        } catch {}
+      }
+    }
+
+    qs("#btnVisionRefresh").onclick = loadVisionStatus;
+    qs("#btnCamStart").onclick = visionStartCam;
+    qs("#btnCamStop").onclick = visionStopCam;
+    qs("#btnCamCv").onclick = () => visionAnalyze(false);
+    qs("#btnCamAuto").onclick = () => {
+      if (visionAutoTimer) {
+        clearInterval(visionAutoTimer);
+        visionAutoTimer = null;
+        qs("#btnCamAuto").textContent = "Oto: Kapalı";
+      } else {
+        if (!visionStream) visionStartCam();
+        visionAutoTimer = setInterval(() => { if (!qs("#tab-vision").classList.contains("hidden")) visionAnalyze(false); }, 2500);
+        qs("#btnCamAuto").textContent = "Oto: Açık (2.5s)";
+      }
+    };
+    qs("#btnVisionTts").onclick = () => {
+      visionTtsOn = !visionTtsOn;
+      qs("#btnVisionTts").textContent = visionTtsOn ? "Sesli Oku: Açık" : "Sesli Oku: Kapalı";
+      qs("#btnVisionTts").classList.toggle("active", visionTtsOn);
+    };
+    qs("#visionAskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      visionAnalyze(true);
+    });
+    qs("#visionWatchForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const targets = qs("#visionWatchInput").value.trim();
+      const r = await fetch("/api/vision/watch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targets })
+      });
+      const d = await r.json();
+      qs("#visionWatchStatus").textContent = (d.watch_targets && d.watch_targets.length)
+        ? "İzlenenler: " + d.watch_targets.join(", ")
+        : "İzlenen hedef yok.";
+    });
+
+    connectWs();
+    loadStatus();
+    loadLearnedSkills();
+    loadSkydiveStatus();
+    loadEcosystem();
+    loadVisionStatus();
+    loadKnowledge();
+    loadHistory();
+    loadProjects();
+    setInterval(loadStatus, 3500);
+    setInterval(() => { if (!qs("#tab-skydive").classList.contains("hidden")) loadSkydiveStatus(); }, 4000);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

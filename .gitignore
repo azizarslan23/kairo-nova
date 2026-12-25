@@ -1,0 +1,24 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Build
+node_modules/
+ui/dist/
+
+# Runtime Data & Logs
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+temp_*

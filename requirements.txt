@@ -1,0 +1,46 @@
+# Core LLM & Async Runtime
+openai>=1.50.0
+google-genai>=1.0.0
+python-dotenv>=1.0.1
+
+# Remote Interfaces (Telegram & Discord)
+python-telegram-bot>=21.6
+discord.py>=2.4.0
+
+# System Monitoring & Control
+psutil>=6.0.0
+
+# Browser Automation (Lazy-loaded + Auto-idle-close for 8 GB RAM)
+playwright>=1.48.0
+
+# Screen Vision & GUI Control
+mss>=9.0.1
+Pillow>=10.4.0
+pyautogui>=0.9.54
+
+# Autonomous Task Scheduler
+apscheduler>=3.10.4
+
+# Local Voice Interface (No PyAudio build needed on Windows: uses sounddevice + numpy)
+SpeechRecognition>=3.10.4
+sounddevice>=0.5.0
+numpy>=1.26.0
+edge-tts>=6.1.12
+pyttsx3>=2.91
+keyboard>=0.13.5
+pygame>=2.6.0
+
+# Desktop App & System Tray UI (Lightweight Native UI)
+customtkinter>=5.2.2
+pystray>=0.19.5
+
+# Research PDF Reports & X (Twitter) Automation (Optional: fallback modes built-in)
+reportlab>=4.2.0
+tweepy>=4.14.0
+
+# YouTube Learning (Optional: direct timedtext fallback built-in)
+youtube-transcript-api>=0.6.2
+
+# Testing
+pytest>=8.3.0
+pytest-asyncio>=0.24.0

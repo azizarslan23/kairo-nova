@@ -1,0 +1,9 @@
+{
+  "test_plugin": {
+    "endpoint": "http://localhost:8000",
+    "capabilities": [
+      "data"
+    ],
+    "status": "active"
+  }
+}
