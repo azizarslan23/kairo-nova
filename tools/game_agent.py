@@ -129,6 +129,18 @@ def launch_any_app(target: str, wait_seconds: float = 1.8) -> dict[str, Any]:
     if not clean:
         return {"ok": False, "error": "Açılacak uygulama, site, oyun veya kısayol adı boş olamaz."}
 
+    if os.name != "nt":
+        alias_key = _norm(clean)
+        hint_url = _COMMON_ALIASES.get(alias_key, "")
+        extra = f" Doğrudan aç: {hint_url}" if hint_url.startswith("http") else ""
+        return {
+            "ok": False,
+            "error": (
+                f"Bu sunucu bulutta (Linux) çalıştığı için telefonunda veya bilgisayarında '{clean}' uygulamasını açamam.{extra} "
+                "Masaüstü kontrolü için bilgisayarında Start_KAIRO_Online.bat çalıştır."
+            ),
+        }
+
     direct = Path(clean).expanduser()
     resolved_target = ""
     matched_name = clean

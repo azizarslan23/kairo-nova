@@ -739,6 +739,14 @@ async def api_vision_analyze(payload: VisionAnalyzeRequest):
         except Exception as exc:
             return JSONResponse({"ok": False, "error": f"Görüntü verisi çözülemedi: {exc}"}, status_code=400)
     else:
+        if os.name != "nt":
+            return JSONResponse(
+                {
+                    "ok": False,
+                    "error": "Bulut sunucuda fiziksel kamera yok. Önce 'Kamerayı Aç' ile telefon kamerasını başlat.",
+                },
+                status_code=400,
+            )
         img_bytes, err = lv.capture_webcam_frame(camera_index=payload.camera_index)
         if err or not img_bytes:
             return JSONResponse({"ok": False, "error": err or "Kameradan kare alınamadı."}, status_code=400)
@@ -754,13 +762,17 @@ async def api_vision_analyze(payload: VisionAnalyzeRequest):
         vlm_res = await lv.ask_vlm(
             img_bytes,
             question=payload.question.strip() or "Bu kamera görüntüsünde ne görüyorsun? Kısa, net Türkçe ile anlat.",
-            cv_result=cv_res,
+            cv_result=cv_res if cv_res.get("ok") else None,
         )
         out["vlm_ok"] = bool(vlm_res.get("ok"))
         out["vlm_answer"] = vlm_res.get("answer")
         out["vlm_model"] = vlm_res.get("model")
         if not vlm_res.get("ok"):
             out["vlm_error"] = vlm_res.get("error")
+        if out["vlm_ok"] and not out.get("ok"):
+            out["ok"] = True
+            out.setdefault("summary", "CV analizi atlandı; Multimodal VLM yanıtı üretildi.")
+            out.setdefault("elapsed_ms", 0)
     out["recent_memory"] = lv.get_recent_memory(limit=5)
     return out
 
